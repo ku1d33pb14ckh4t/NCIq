@@ -306,6 +306,8 @@ body.wz .fd .up{display:flex;height:140px;background:#fff;border:1px dashed #888
 #wf{max-width:952px;margin:auto;display:flex;gap:10px}
 #wf button{background:linear-gradient(135deg,#578e96,#3d6a72);color:#fff;border:0;border-radius:8px;padding:13px 32px;font:700 16px Inter,sans-serif;cursor:pointer}
 #wf [hidden]{display:none}
+body.wz .fd.miss input:not([type=radio]),body.wz .fd.miss select,body.wz .fd.miss .opts label,body.wz .fd.miss #photo,body.wz .fd.miss .up{border-color:#dc2626!important;background:#fff1f1}
+.fd.miss::after{content:'Ye jaankari sahi bharna zaroori hai';display:block;color:#dc2626;font-size:12px;margin-top:6px}
 @media screen{body.prev{padding-bottom:90px}body.prev nav,body.prev .submit,body.prev .pick,body.prev .addbar,body.prev .del{display:none!important}}
 #pbar{position:fixed;left:0;right:0;bottom:0;z-index:90;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px;background:#06244a;color:#fff;padding:12px;font:600 15px Inter,Arial,sans-serif}
 #pbar[hidden]{display:none}#pbar button{border:0;border-radius:8px;padding:11px 26px;font:700 15px Inter,Arial,sans-serif;cursor:pointer}#pbar button:last-child{background:#1f7a3a;color:#fff}
@@ -332,7 +334,7 @@ const panes=S.map((s,i)=>{const p=document.createElement('div');p.className='sp'
   d.className='fd';d.innerHTML=`<span>${label}${req?' <em>*</em>':''}</span>`;node.before(mark);moves.push({node,mark,d});p.append(d)}
  if(i===7)p.insertAdjacentHTML('beforeend','<div class="full">I declare that the information I have written on the application form and the documents I have submitted are true and accurate.<br><br><b>Note:</b> Admission will not be cancelled in any condition.</div>');
  wz.append(p);
- const b=document.createElement('button');b.type='button';b.innerHTML=`<i>${i+1}</i>${s[0]}<small>${s[1]}</small>`;b.onclick=()=>go(i);wz.querySelector('#st').append(b);return p});
+ const b=document.createElement('button');b.type='button';b.innerHTML=`<i>${i+1}</i>${s[0]}<small>${s[1]}</small>`;b.onclick=()=>jump(i);wz.querySelector('#st').append(b);return p});
 page.append(wz);
 const wf=document.createElement('div');wf.id='wf';wf.innerHTML='<button type="button">← Back</button><button type="button">Next →</button><button type="button">Preview Form</button>';
 q('#page2').after(wf);const [back,next,done]=wf.children;
@@ -342,8 +344,22 @@ function go(i){n=i;const s=S[i];panes.forEach((p,j)=>p.hidden=j!==i);
  const [a,c]=q('#pg div').children;a.textContent=`STEP ${i+1} of 8 · ${s[2]}`;c.textContent=s[3];q('#pg progress').value=i+1;
  q('#hd').innerHTML=`<b>STEP ${i+1}</b> · ${s[2]}<small>${s[3]}</small>`;
  document.body.classList.toggle('docs7',i===6);back.hidden=!i;next.hidden=i===7;done.hidden=i!==7}
-const rules={'Student name':/\S/,'Father name':/\S/,'Date of birth':/\S/,'Student mobile':/^\d{10}$/,reg:/^\d{3}$/};
-next.onclick=()=>{let ok=true;panes[n].querySelectorAll('input').forEach(e=>{const r=rules[e.id==='reg'?'reg':e.ariaLabel];if(r){const bad=!r.test(e.value);e.classList.toggle('bad',bad);if(bad)ok=false}});if(ok){go(n+1);scrollTo(0,0)}};
+const text=/\S/;
+const need={'Student Name':text,'Gender':1,'Date of Birth':text,'Category':1,'Student Photo':1,'Father Name':text,'Mother Name':text,'Student Mobile':/^\d{10}$/,'District':text,'Village':text,'Pin Code':/^\d{6}$/,'Course Name':text,'Duration':text,'Registration No':/^\d{3}$/,'Aadhaar No':/^\d{12}$/,'Sign of Student':1};
+const opt={'Guardian Mobile':/^\d{10}$/,'Email ID':/^[^@\s]+@[^@\s]+\.[^@\s]+$/};
+const name=d=>d.querySelector('span').firstChild.textContent.trim();
+panes.forEach(p=>p.querySelectorAll('.fd').forEach(d=>{
+ if(need[name(d)]&&!d.querySelector('span em'))d.querySelector('span').insertAdjacentHTML('beforeend',' <em>*</em>');
+ ['input','change','click'].forEach(t=>d.addEventListener(t,()=>{if(d.classList.contains('miss')&&good(d))d.classList.remove('miss')}))}));
+function good(d){const k=name(d),r=need[k];
+ if(d.querySelector('[type=radio]'))return !r||!!d.querySelector(':checked');
+ const f=d.querySelector('[type=file]');if(f)return !r||f.files.length>0;
+ const v=d.querySelector('input,select').value;
+ return r?r.test(v):!opt[k]||!v||opt[k].test(v)}
+function valid(i){let first;panes[i].querySelectorAll('.fd').forEach(d=>{const ok=good(d);d.classList.toggle('miss',!ok);if(!ok&&!first)first=d});
+ if(first)setTimeout(()=>first.scrollIntoView({behavior:'smooth',block:'center'}),0);return !first}
+function jump(to){for(let i=0;i<to;i++){go(i);if(!valid(i))return false}go(to);scrollTo(0,0);return true}
+next.onclick=()=>{if(valid(n))jump(n+1)};
 back.onclick=()=>go(n-1);
 let pre=false;
 const bar=document.createElement('div');bar.id='pbar';bar.hidden=true;
@@ -352,11 +368,10 @@ document.body.append(bar);
 const [,edit,send]=bar.children;
 function preview(on){pre=on;screen(!on);document.body.classList.toggle('prev',on);bar.hidden=!on;
  ['#page','#page2'].forEach(x=>q(x).inert=on);dispatchEvent(new Event('resize'));scrollTo(0,0)}
-done.onclick=()=>{let first=-1;panes.forEach((p,i)=>p.querySelectorAll('input').forEach(e=>{const r=rules[e.id==='reg'?'reg':e.ariaLabel];if(r){const bad=!r.test(e.value);e.classList.toggle('bad',bad);if(bad&&first<0)first=i}}));
- if(first<0)preview(true);else{go(first);alert('Laal rang wale zaroori box bharein.')}};
+done.onclick=()=>{if(jump(7)&&valid(7))preview(true)};
 edit.onclick=()=>preview(false);
 send.onclick=()=>q('#send').click();
-q('#clear').addEventListener('click',()=>{if(pre)preview(false);go(0)});
+q('#clear').addEventListener('click',()=>{if(pre)preview(false);document.querySelectorAll('.miss').forEach(x=>x.classList.remove('miss'));go(0)});
 function screen(on){moves.forEach(m=>on?m.d.append(m.node):m.mark.after(m.node));document.body.classList.toggle('wz',on);page.classList.toggle('wiz',on)}
 addEventListener('beforeprint',()=>screen(false));addEventListener('afterprint',()=>screen(!pre));
 screen(true);go(0);
