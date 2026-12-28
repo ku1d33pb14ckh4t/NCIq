@@ -403,4 +403,12 @@ const mark=()=>{const n=b.findIndex(x=>x.classList.contains('on'));b.forEach((x,
 new MutationObserver(mark).observe(document.getElementById('hd'),{childList:true});
 })();
 </script>
+<script>
+// Logo: HTML ke saath wale folder ki nciq.png; file na mile to purana logo rahega
+(()=>{
+const t=new Image();
+t.onload=()=>document.querySelectorAll('#page img[alt="Institute logo"],#nh img,#wm').forEach(i=>i.src=t.src);
+t.src='nciq.png';
+})();
+</script>
 </body></html>
